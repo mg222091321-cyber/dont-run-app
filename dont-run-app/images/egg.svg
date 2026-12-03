@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- 알: 고양이 귀가 살짝 보이는 알, 눈 감고 자는 중 -->
+  <ellipse cx="100" cy="188" rx="48" ry="7" fill="#000" opacity=".08"/>
+  <path d="M68 62 L70 26 L96 48 Z" fill="#FFD7B0" stroke="#4A3B33" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M132 62 L130 26 L104 48 Z" fill="#FFD7B0" stroke="#4A3B33" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M75 52 L76 36 L88 46 Z" fill="#FFB3C1"/>
+  <path d="M125 52 L124 36 L112 46 Z" fill="#FFB3C1"/>
+  <ellipse cx="100" cy="114" rx="60" ry="72" fill="#FFF6E4" stroke="#4A3B33" stroke-width="5"/>
+  <circle cx="66" cy="150" r="10" fill="#FFD7B0"/>
+  <circle cx="134" cy="84" r="8" fill="#FFD7B0"/>
+  <circle cx="128" cy="156" r="6" fill="#FFD7B0"/>
+  <path d="M72 112 Q81 103 90 112" fill="none" stroke="#4A3B33" stroke-width="5" stroke-linecap="round"/>
+  <path d="M110 112 Q119 103 128 112" fill="none" stroke="#4A3B33" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="68" cy="126" rx="9" ry="5" fill="#FF9EAA" opacity=".75"/>
+  <ellipse cx="132" cy="126" rx="9" ry="5" fill="#FF9EAA" opacity=".75"/>
+  <path d="M94 124 Q100 130 106 124" fill="none" stroke="#4A3B33" stroke-width="4" stroke-linecap="round"/>
+</svg>

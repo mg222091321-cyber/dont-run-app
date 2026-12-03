@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우리 학교 캐릭터</title>
+<style>
+  :root {
+    --ink: #2a2a2a;
+    --muted: #777;
+    --bg: #ffffff;
+    --hp-ok: #5bbd6e;
+    --hp-mid: #f0b429;
+    --hp-low: #dc5a50;
+    --dead-bg: #e9e9e9;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  /* 글자·그림 크기를 창 크기(vmin)에 맞춤 → 모니터 구석에 작은 창으로 띄워도 비율대로 커짐 */
+  body {
+    font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    color: var(--ink); background: var(--bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 3vmin; gap: 3vmin; overflow: hidden;
+  }
+  body.dead { background: var(--dead-bg); }
+  h1 { font-size: 7vmin; margin: 0; }
+
+  main { display: flex; align-items: center; justify-content: center; gap: 5vmin; width: 100%; }
+  .char { display: flex; flex-direction: column; align-items: center; gap: 1.5vmin; }
+  .art { width: 48vmin; height: 48vmin; display: flex; align-items: center; justify-content: center; }
+  .art svg, .art img { width: 100%; height: 100%; object-fit: contain; }
+  .stage-name { font-size: 6vmin; font-weight: 800; }
+
+  .info { display: flex; flex-direction: column; gap: 2.5vmin; width: min(52vmin, 48vw); }
+  .hp-line { display: flex; align-items: center; gap: 2vmin; }
+  .hp-label { font-size: 5.5vmin; font-weight: 800; }
+  .hp-bar { flex: 1; height: 8vmin; border: .6vmin solid var(--ink); border-radius: 4vmin; padding: .7vmin; background: #fff; }
+  .hp-fill { height: 100%; border-radius: 3vmin; background: var(--hp-ok); transition: width .5s, background-color .5s; }
+  .hp-num { font-size: 5vmin; font-weight: 800; min-width: 9vmin; text-align: right; }
+
+  .row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    border: .5vmin solid var(--ink); border-radius: 2.5vmin; padding: 1.8vmin 3vmin; background: #fff;
+  }
+  .row .k { font-size: 4.5vmin; color: #555; }
+  .row .v { font-size: 7vmin; font-weight: 900; }
+
+  .dead-msg { display: none; font-size: 4.5vmin; font-weight: 800; color: #555; text-align: center; }
+  body.dead .dead-msg { display: block; }
+
+  .status { position: fixed; right: 2vmin; bottom: 1.5vmin; font-size: 2.2vmin; color: #999; }
+  .status.err { color: var(--hp-low); font-weight: 700; }
+
+  /* 세로로 긴 창이면 위아래로 */
+  @media (max-aspect-ratio: 1/1) {
+    main { flex-direction: column; }
+    .art { width: 40vmin; height: 40vmin; }
+    .info { width: 85vw; }
+  }
+</style>
+</head>
+<body>
+
+<h1>우리 학교 캐릭터</h1>
+
+<main>
+  <div class="char">
+    <div class="art" id="art"></div>
+    <div class="stage-name" id="stageName">…</div>
+  </div>
+  <div class="info">
+    <div class="hp-line">
+      <span class="hp-label">HP</span>
+      <div class="hp-bar"><div class="hp-fill" id="hpFill" style="width:0%"></div></div>
+      <span class="hp-num" id="hpNum">–</span>
+    </div>
+    <div class="row"><span class="k">성장 단계</span><span class="v" id="stageNum">–</span></div>
+    <div class="row"><span class="k">살아 있는 날</span><span class="v" id="days">–</span></div>
+    <div class="row"><span class="k">오늘 달리기</span><span class="v" id="runs">–</span></div>
+    <div class="dead-msg">쓰러졌어요… 내일 아침 새 알로 다시 태어나요</div>
+  </div>
+</main>
+
+<div class="status" id="status">불러오는 중…</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="character-art.js"></script>
+<script>
+// ===== 바꿀 수 있는 설정 =====
+const REFRESH_MS = 5000;       // 몇 밀리초마다 Supabase 에서 새로 읽는지 (5000 = 5초)
+
+// 진화 기준(DAYS_PER_STAGE)과 캐릭터 그림(CHARACTER_IMAGES)은 character-art.js 에 있음 (index.html 과 같이 씀)
+
+// ===== 그리기 =====
+const $ = id => document.getElementById(id);
+
+function render(ch, runsToday) {
+  const dead = ch.hp <= 0;
+  const days = daysAlive(ch.born_at);
+  const si = stageIndex(days);
+
+  document.body.classList.toggle("dead", dead);
+  setCharacterImage($("art"), characterKey(ch.hp, ch.born_at));
+  $("stageName").textContent = dead ? "쓰러짐" : STAGES[si].name;
+
+  const fill = $("hpFill");
+  fill.style.width = ch.hp + "%";
+  fill.style.backgroundColor = ch.hp > 60 ? "var(--hp-ok)" : ch.hp > 30 ? "var(--hp-mid)" : "var(--hp-low)";
+  $("hpNum").textContent = ch.hp;
+
+  $("stageNum").textContent = `${si + 1}단계`;
+  $("days").textContent = `${days}일`;
+  $("runs").textContent = `${runsToday}번`;
+}
+
+function setStatus(text, isErr) {
+  $("status").textContent = text;
+  $("status").classList.toggle("err", !!isErr);
+}
+
+// ===== Supabase =====
+const CFG = window.APP_CONFIG || {};
+const hasConfig = CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && !/YOUR-/.test(CFG.SUPABASE_URL + CFG.SUPABASE_ANON_KEY);
+const db = (hasConfig && window.supabase) ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY) : null;
+
+async function refresh() {
+  if (!db) {
+    setStatus(!window.APP_CONFIG ? "config.js 없음" : !hasConfig ? "config.js 에 주소·키를 넣어 주세요"
+              : "Supabase 라이브러리를 못 불러옴 (인터넷 확인)", true);
+    return;
+  }
+
+  // 쓰러진 다음 날 아침이 지났으면 새 알로 (조건은 Supabase 함수가 확인함)
+  const revive = await db.rpc("revive_if_due");
+  if (revive.error) console.warn("revive_if_due 실패 (supabase_step4.sql 실행했는지 확인):", revive.error);
+
+  const [ch, runs] = await Promise.all([
+    db.from("character").select("hp, born_at, falls").eq("id", 1).single(),
+    db.from("passes").select("id", { count: "exact", head: true })
+      .eq("running", true)
+      .gte("created_at", startOfDay(new Date()).toISOString()),
+  ]);
+  if (ch.error || runs.error) {
+    console.error(ch.error || runs.error);
+    setStatus("Supabase 읽기 실패 — 다시 시도 중", true);
+    return;
+  }
+  render(ch.data, runs.count ?? 0);
+  setStatus("마지막 갱신 " + new Date().toLocaleTimeString("ko-KR"));
+}
+
+refresh();
+setInterval(refresh, REFRESH_MS);
+</script>
+</body>
+</html>

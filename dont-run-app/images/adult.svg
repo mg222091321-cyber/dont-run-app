@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- 어른: 다 자란 고양이, 꼬리와 빨간 리본 -->
+  <ellipse cx="100" cy="190" rx="62" ry="7" fill="#000" opacity=".08"/>
+  <path d="M140 168 Q186 160 178 118 Q175 104 166 110" fill="none" stroke="#4A3B33" stroke-width="18" stroke-linecap="round"/>
+  <path d="M140 168 Q186 160 178 118 Q175 104 166 110" fill="none" stroke="#FFD7B0" stroke-width="9" stroke-linecap="round"/>
+  <ellipse cx="100" cy="152" rx="46" ry="34" fill="#FFD7B0" stroke="#4A3B33" stroke-width="5"/>
+  <ellipse cx="100" cy="158" rx="26" ry="20" fill="#FFF6E4"/>
+  <ellipse cx="80" cy="182" rx="13" ry="8" fill="#FFD7B0" stroke="#4A3B33" stroke-width="5"/>
+  <ellipse cx="120" cy="182" rx="13" ry="8" fill="#FFD7B0" stroke="#4A3B33" stroke-width="5"/>
+  <path d="M42 80 L44 18 L92 46 Z" fill="#FFD7B0" stroke="#4A3B33" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M158 80 L156 18 L108 46 Z" fill="#FFD7B0" stroke="#4A3B33" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M51 66 L52 33 L78 49 Z" fill="#FFB3C1"/>
+  <path d="M149 66 L148 33 L122 49 Z" fill="#FFB3C1"/>
+  <ellipse cx="100" cy="84" rx="60" ry="50" fill="#FFD7B0" stroke="#4A3B33" stroke-width="5"/>
+  <path d="M90 38 L92 50 M100 35 L100 48 M110 38 L108 50" stroke="#E8A877" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="77" cy="84" r="10" fill="#4A3B33"/>
+  <circle cx="81" cy="80" r="3.5" fill="#fff"/>
+  <circle cx="123" cy="84" r="10" fill="#4A3B33"/>
+  <circle cx="127" cy="80" r="3.5" fill="#fff"/>
+  <ellipse cx="60" cy="102" rx="10" ry="5.5" fill="#FF9EAA" opacity=".8"/>
+  <ellipse cx="140" cy="102" rx="10" ry="5.5" fill="#FF9EAA" opacity=".8"/>
+  <path d="M90 98 Q95 105 100 98 Q105 105 110 98" fill="none" stroke="#4A3B33" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M34 92 L54 95 M36 104 L55 102 M166 92 L146 95 M164 104 L145 102" stroke="#4A3B33" stroke-width="3" stroke-linecap="round"/>
+  <path d="M100 132 L82 121 L82 143 Z" fill="#FF6B6B" stroke="#4A3B33" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M100 132 L118 121 L118 143 Z" fill="#FF6B6B" stroke="#4A3B33" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="100" cy="132" r="6" fill="#FF6B6B" stroke="#4A3B33" stroke-width="4"/>
+</svg>

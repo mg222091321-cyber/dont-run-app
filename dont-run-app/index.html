@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>복도에선 뛰지 마 — 모퉁이 감지 화면</title>
+<style>
+  :root {
+    --ink: #2a2a2a;
+    --muted: #777;
+    --line: #2a2a2a;
+    --bg: #ffffff;
+    --run-bg: #f8d7d6;
+    --run-ink: #b0201f;
+    --walk-bg: #d9f2df;
+    --walk-ink: #1f7a3a;
+    --hp-ok: #5bbd6e;
+    --hp-low: #dc5a50;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    transition: background-color .2s;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 24px 16px 140px;
+  }
+  body.run  { background: var(--run-bg); }
+  body.walk { background: var(--walk-bg); }
+
+  h1 { font-size: 40px; margin: 8px 0 24px; }
+  .screen { width: 100%; max-width: 900px; display: none; flex-direction: column; align-items: center; }
+  .screen.on { display: flex; }
+
+  /* 대기 화면 */
+  .wait-box {
+    width: 100%; max-width: 700px; border: 3px solid var(--line); border-radius: 18px;
+    padding: 36px 16px; text-align: center; background: #fff;
+  }
+  .wait-box .big { font-size: 64px; font-weight: 800; margin: 0; }
+  .wait-box .sub { font-size: 28px; color: var(--muted); margin: 12px 0 0; }
+
+  .char-row { display: flex; align-items: center; gap: 28px; margin-top: 48px; flex-wrap: wrap; justify-content: center; }
+  .hp-wrap { display: flex; flex-direction: column; gap: 10px; }
+  .hp-line { display: flex; align-items: center; gap: 16px; }
+  .hp-label { font-size: 26px; font-weight: 800; }
+  .hp-bar { width: 400px; max-width: 60vw; height: 44px; border: 3px solid var(--line); border-radius: 22px; background: #fff; padding: 4px; }
+  .hp-fill { height: 100%; border-radius: 16px; background: var(--hp-ok); transition: width .4s; }
+  .hp-fill.low { background: var(--hp-low); }
+  .hp-note { font-size: 18px; color: var(--muted); }
+  .hp-hit { font-size: 22px; font-weight: 800; color: var(--run-ink); text-align: right; visibility: hidden; }
+  .hp-hit.on { visibility: visible; }
+
+  /* 판정 화면 */
+  .verdict-title { font-size: 96px; font-weight: 900; margin: 8px 0 0; line-height: 1.1; text-align: center; }
+  .verdict-sub { font-size: 36px; margin: 16px 0 36px; text-align: center; }
+  body.run  .verdict-title { color: var(--run-ink); }
+  body.walk .verdict-title { color: var(--walk-ink); }
+  .cards { display: flex; gap: 24px; width: 100%; justify-content: center; flex-wrap: wrap; }
+  .card { flex: 1 1 240px; max-width: 360px; background: #fff; border: 3px solid var(--line); border-radius: 18px; padding: 16px; text-align: center; }
+  .card .k { font-size: 20px; color: var(--muted); }
+  .card .v { font-size: 40px; font-weight: 800; margin-top: 4px; }
+  .bottom-row { display: flex; align-items: center; justify-content: space-between; gap: 32px; width: 100%; max-width: 860px; margin-top: 40px; flex-wrap: wrap; }
+  .speaker { display: flex; align-items: center; gap: 14px; font-size: 26px; font-weight: 800; }
+  .speaker.off { visibility: hidden; }
+  .footnote { margin-top: 36px; color: var(--muted); font-size: 18px; text-align: center; }
+
+  /* 마이크로비트 상태 */
+  .mb-status {
+    position: fixed; right: 20px; bottom: 20px; display: flex; align-items: center; gap: 10px;
+    border: 2px solid var(--muted); border-radius: 26px; padding: 10px 18px; background: #fff; font-size: 17px; color: #555;
+  }
+  .dot { width: 18px; height: 18px; border-radius: 50%; background: #bbb; }
+  .dot.ok { background: var(--hp-ok); }
+  .char-art img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+  /* 마이크로비트 연결되면: 버튼·글자는 사라지고 작은 초록 점만 */
+  .mb-status.connected { border: none; background: transparent; padding: 0; }
+  .mb-status.connected #mbText, .mb-status.connected .mb-btn { display: none; }
+  .mb-status.connected .dot { width: 14px; height: 14px; }
+
+  .db-status {
+    position: fixed; right: 20px; top: 16px; display: flex; align-items: center; gap: 8px;
+    font-size: 14px; color: #666; background: rgba(255,255,255,.8); border-radius: 14px; padding: 4px 10px;
+  }
+  .db-status .dot { width: 12px; height: 12px; }
+  .dot.err { background: var(--hp-low); }
+  .mb-btn { font: inherit; font-size: 15px; padding: 6px 12px; border: 2px solid var(--ink); border-radius: 16px; background: #fff; cursor: pointer; }
+  .mb-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* 크롬·엣지가 아닐 때 안내 */
+  .notice {
+    display: none; position: fixed; top: 0; left: 0; right: 0; padding: 12px 16px; text-align: center;
+    background: #fff4cc; border-bottom: 2px solid #e0b800; font-size: 17px; z-index: 10;
+  }
+  .notice.on { display: block; }
+
+  /* 시험용 입력칸 (SHOW_TEST_PANEL = false 로 숨김) */
+  .test-panel {
+    position: fixed; left: 20px; bottom: 20px; background: #fff; border: 2px dashed #999; border-radius: 12px;
+    padding: 12px 14px; font-size: 15px; max-width: calc(100vw - 40px);
+  }
+  .test-panel .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .test-panel input { width: 90px; font-size: 18px; padding: 6px; }
+  .test-panel button { font-size: 16px; padding: 6px 12px; cursor: pointer; }
+  .test-panel table { border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+  .test-panel td, .test-panel th { border: 1px solid #ccc; padding: 3px 8px; text-align: center; }
+  .pass { color: var(--walk-ink); font-weight: 700; }
+  .fail { color: var(--run-ink); font-weight: 700; }
+
+  @media (max-width: 640px) {
+    h1 { font-size: 28px; }
+    .wait-box .big { font-size: 40px; }
+    .wait-box .sub { font-size: 20px; }
+    .verdict-title { font-size: 56px; }
+    .verdict-sub { font-size: 24px; }
+    .hp-bar { width: 220px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 1) 대기 화면 (sketch1_wait.png) -->
+<section id="waitScreen" class="screen on">
+  <h1>복도에선 뛰지 마</h1>
+  <div class="wait-box">
+    <p class="big">감지 대기 중</p>
+    <p class="sub">모퉁이는 걸어서 지나가요</p>
+  </div>
+  <div class="char-row">
+    <div class="char-art" data-char style="width:170px;height:170px"></div>
+    <div class="hp-wrap">
+      <div class="hp-line">
+        <span class="hp-label">HP</span>
+        <div class="hp-bar"><div class="hp-fill" data-hp></div></div>
+      </div>
+      <div class="hp-note" style="padding-left:58px">학교가 함께 키우는 캐릭터</div>
+    </div>
+  </div>
+</section>
+
+<!-- 2) 판정 화면 (sketch2_warn.png) — 달리기면 빨강, 걷기면 초록 -->
+<section id="verdictScreen" class="screen">
+  <p class="verdict-title" id="vTitle">달리기 감지!</p>
+  <p class="verdict-sub" id="vSub">뛰지 말고 걸어요</p>
+  <div class="cards">
+    <div class="card"><div class="k">판정</div><div class="v" id="vLabel">달리기</div></div>
+    <div class="card"><div class="k">속도</div><div class="v" id="vSpeed">0.0 m/s</div></div>
+    <div class="card"><div class="k">달리기 확률</div><div class="v" id="vProb">0%</div></div>
+  </div>
+  <div class="bottom-row">
+    <div class="speaker" id="vSpeaker">
+      <svg width="130" height="80" viewBox="0 0 130 80" fill="none" stroke="#2a2a2a" stroke-width="3">
+        <path d="M5 25 H25 L55 5 V75 L25 55 H5 Z" fill="#fff"/>
+        <path d="M88 22 Q98 40 88 58"/><path d="M108 10 Q124 40 108 70"/>
+      </svg>
+      경고음 울림
+    </div>
+    <div class="char-row" style="margin-top:0">
+      <div class="char-art" data-char style="width:120px;height:120px"></div>
+      <div class="hp-wrap">
+        <div class="hp-line">
+          <span class="hp-label">HP</span>
+          <div class="hp-bar" style="width:250px"><div class="hp-fill" data-hp></div></div>
+        </div>
+        <div class="hp-hit" id="vHit">HP 깎임</div>
+      </div>
+    </div>
+  </div>
+  <div class="footnote">3초 뒤 대기 화면으로 돌아가요</div>
+</section>
+
+<!-- 크롬·엣지가 아닌 브라우저 안내 -->
+<div class="notice" id="serialNotice">
+  이 브라우저에서는 마이크로비트를 연결할 수 없어요. <b>크롬</b>이나 <b>엣지</b>(컴퓨터용)로 열어 주세요.
+  시험용 속도 입력칸은 그대로 쓸 수 있어요.
+</div>
+
+<!-- Supabase 저장 상태 -->
+<div class="db-status"><span class="dot" id="dbDot"></span><span id="dbText">저장 확인 중…</span></div>
+
+<!-- 마이크로비트 연결 (Web Serial API) -->
+<div class="mb-status" id="mbStatus">
+  <span class="dot" id="mbDot"></span><span id="mbText">마이크로비트 연결 안 됨</span>
+  <button class="mb-btn" id="mbBtn">마이크로비트 연결</button>
+</div>
+
+<!-- 시험용 속도 입력칸 (주소 끝에 ?test 를 붙일 때만 보임) -->
+<div class="test-panel" id="testPanel">
+  <div class="row">
+    <label for="speedInput">시험용 속도</label>
+    <input id="speedInput" type="number" step="0.1" min="0" value="2.5"> m/s
+    <button id="judgeBtn">판정</button>
+    <button id="checkBtn" title="model.json의 check 8개와 비교">모델 확인 (T2)</button>
+  </div>
+  <div id="checkResult"></div>
+</div>
+
+<!-- Supabase: 라이브러리 + 내 주소·키 (config.js 는 GitHub에 안 올림) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="character-art.js"></script>
+<script>
+// ===== 설정 =====
+const SHOW_TEST_PANEL = new URLSearchParams(location.search).has("test");   // 주소 끝에 ?test 를 붙일 때만 시험용 입력칸이 보임
+const BACK_TO_WAIT_MS = 3000;   // 판정 화면 → 대기 화면까지 시간
+const HP_PER_RUN = 5;           // F-02: 달리기 1번에 깎이는 HP (실제 값은 Supabase record_pass 함수가 정함)
+
+// ===== AI 모델 (model.json 값 그대로) =====
+const MODEL = { w: 2.609058, b: -5.511619, threshold: 0.475 };
+// model.json 의 check 8개 (T2 비교용)
+const MODEL_CHECK = [
+  {speed: 1.2, p: 0.0847, label: "Walking"},
+  {speed: 1.5, p: 0.1683, label: "Walking"},
+  {speed: 1.8, p: 0.3068, label: "Walking"},
+  {speed: 2.0, p: 0.4271, label: "Walking"},
+  {speed: 2.2, p: 0.5568, label: "Running"},
+  {speed: 2.5, p: 0.7332, label: "Running"},
+  {speed: 3.0, p: 0.9102, label: "Running"},
+  {speed: 3.5, p: 0.9739, label: "Running"},
+];
+
+/** F-01: 속도(m/s) → { p: 달리기 확률, running: 달리기 여부 } */
+function judge(speed) {
+  const p = 1 / (1 + Math.exp(-(MODEL.w * speed + MODEL.b)));
+  return { p, running: p >= MODEL.threshold };
+}
+
+/** T2: check 8개와 비교. 확률은 소수 넷째 자리까지, 라벨은 정확히 같아야 통과 */
+function runModelCheck() {
+  const rows = MODEL_CHECK.map(c => {
+    const r = judge(c.speed);
+    const p4 = Math.round(r.p * 10000) / 10000;
+    const label = r.running ? "Running" : "Walking";
+    return { speed: c.speed, 기대p: c.p, 계산p: p4, 기대라벨: c.label, 계산라벨: label,
+             통과: p4 === c.p && label === c.label };
+  });
+  console.table(rows);
+  const passed = rows.filter(r => r.통과).length;
+  console.log(`T2 결과: ${passed}/${rows.length} 통과`);
+  return { rows, passed, total: rows.length };
+}
+
+// ===== 경고음 (Web Audio API, 파일 없이 삐-삐-삐) =====
+let audioCtx = null;
+function beep() {
+  audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  const t0 = audioCtx.currentTime;
+  for (let i = 0; i < 3; i++) {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "square";
+    osc.frequency.value = 880;
+    const s = t0 + i * 0.3;
+    gain.gain.setValueAtTime(0.0001, s);
+    gain.gain.exponentialRampToValueAtTime(0.3, s + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, s + 0.22);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(s);
+    osc.stop(s + 0.25);
+  }
+}
+
+// ===== 화면 =====
+let hp = 100;
+let bornAt = null;              // 캐릭터가 태어난 때 (Supabase 에서 불러옴 → 알/아기/어른 결정)
+let backTimer = null;
+const $ = id => document.getElementById(id);
+
+function renderHP() {
+  document.querySelectorAll("[data-hp]").forEach(el => {
+    el.style.width = hp + "%";
+    el.classList.toggle("low", hp <= 30);
+  });
+  // 캐릭터 그림도 같이 (character.html 과 같은 그림·같은 규칙, character-art.js)
+  if (!bornAt) return;          // 아직 불러오기 전이면 그림을 비워 둠 (잘못된 모습이 잠깐 보이지 않게)
+  const key = characterKey(hp, bornAt);
+  document.querySelectorAll("[data-char]").forEach(el => setCharacterImage(el, key));
+}
+
+function showWait() {
+  document.body.classList.remove("run", "walk");
+  $("verdictScreen").classList.remove("on");
+  $("waitScreen").classList.add("on");
+}
+
+/** 속도 하나가 들어왔을 때 (시험용 입력칸, 2단계에서는 마이크로비트도 이 함수를 부름) */
+function handleSpeed(speed) {
+  if (!Number.isFinite(speed) || speed < 0) return;
+  const { p, running } = judge(speed);
+
+  $("vSpeed").textContent = speed.toFixed(1) + " m/s";
+  $("vProb").textContent = Math.round(p * 100) + "%";
+  $("vLabel").textContent = running ? "달리기" : "걷기";
+  $("vTitle").textContent = running ? "달리기 감지!" : "잘 걸었어요";
+  $("vSub").textContent = running ? "뛰지 말고 걸어요" : "고마워요, 계속 걸어요";
+  $("vSpeaker").classList.toggle("off", !running);
+  $("vHit").classList.toggle("on", running);
+
+  if (running) {
+    hp = Math.max(0, hp - HP_PER_RUN);   // 화면은 바로 깎고 (N-1: 1초 안)
+    beep();
+  }
+  renderHP();
+  savePass(speed, running, p);           // 저장은 뒤에서 (기다리지 않음)
+
+  document.body.classList.remove("run", "walk");
+  document.body.classList.add(running ? "run" : "walk");
+  $("waitScreen").classList.remove("on");
+  $("verdictScreen").classList.add("on");
+
+  clearTimeout(backTimer);
+  backTimer = setTimeout(showWait, BACK_TO_WAIT_MS);
+}
+
+// ===== Supabase 저장 (F-02) =====
+const CFG = window.APP_CONFIG || {};
+const hasConfig = CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && !/YOUR-/.test(CFG.SUPABASE_URL + CFG.SUPABASE_ANON_KEY);
+const db = (hasConfig && window.supabase) ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY) : null;
+
+function setDbStatus(state, text) {   // state: "ok" | "err" | ""
+  $("dbDot").className = "dot" + (state ? " " + state : "");
+  $("dbText").textContent = text;
+}
+
+/** 새로 고침했을 때 Supabase 에서 HP 다시 불러오기 */
+async function loadHP() {
+  if (!db) {
+    if (!bornAt) { bornAt = new Date(); renderHP(); }   // Supabase 없이 쓸 때는 알부터
+    setDbStatus("err", !window.APP_CONFIG ? "config.js 없음 — 저장 안 됨"
+                     : !hasConfig ? "config.js 에 주소·키를 넣어 주세요"
+                     : "Supabase 라이브러리를 못 불러옴 (인터넷 확인)");
+    return;
+  }
+  const { data, error } = await db.from("character").select("hp, born_at").eq("id", 1).single();
+  if (error) {
+    console.error("HP 불러오기 실패:", error); setDbStatus("err", "Supabase 읽기 실패");
+    if (!bornAt) { bornAt = new Date(); renderHP(); }   // 못 불러와도 캐릭터는 보이게
+    return;
+  }
+  hp = data.hp;
+  bornAt = new Date(data.born_at);
+  renderHP();
+  setDbStatus("ok", "Supabase 연결됨");
+}
+
+/** 판정 1번 → passes 1줄 저장 + 달리기면 HP -5 (record_pass 함수 하나로) */
+async function savePass(speed, running, p) {
+  if (!db) return;
+  const { data, error } = await db.rpc("record_pass", {
+    p_speed: Math.round(speed * 100) / 100,
+    p_running: running,
+    p_prob: Math.round(p * 10000) / 10000,
+  });
+  if (error) { console.error("저장 실패:", error); setDbStatus("err", "저장 실패 (F12 콘솔 확인)"); return; }
+  hp = data;               // Supabase 에 저장된 진짜 HP 로 맞춤
+  renderHP();
+  setDbStatus("ok", "Supabase 저장됨");
+}
+
+// ===== 시험용 입력칸 =====
+if (!SHOW_TEST_PANEL) $("testPanel").style.display = "none";
+$("judgeBtn").addEventListener("click", () => handleSpeed(parseFloat($("speedInput").value)));
+$("speedInput").addEventListener("keydown", e => { if (e.key === "Enter") $("judgeBtn").click(); });
+$("checkBtn").addEventListener("click", () => {
+  const { rows, passed, total } = runModelCheck();
+  const cls = passed === total ? "pass" : "fail";
+  $("checkResult").innerHTML =
+    `<table><tr><th>속도</th><th>기대 p</th><th>계산 p</th><th>기대</th><th>계산</th><th></th></tr>` +
+    rows.map(r => `<tr><td>${r.speed}</td><td>${r.기대p}</td><td>${r.계산p.toFixed(4)}</td>` +
+      `<td>${r.기대라벨}</td><td>${r.계산라벨}</td><td class="${r.통과 ? "pass" : "fail"}">${r.통과 ? "통과" : "다름"}</td></tr>`).join("") +
+    `</table><div class="${cls}" style="margin-top:6px">T2: ${passed}/${total} 통과</div>`;
+});
+
+// ===== 마이크로비트 연결 (Web Serial API, 크롬·엣지) =====
+// 마이크로비트 B가 USB로 한 줄에 숫자 하나(속도 m/s)를 보냄. 예: "2.84\n"
+const BAUD_RATE = 115200;
+let port = null;
+let reader = null;
+
+function setMbStatus(connected, text) {
+  $("mbStatus").classList.toggle("connected", connected);   // 연결되면 작은 초록 점만 남김
+  $("mbStatus").title = connected ? "마이크로비트 연결됨 (USB를 뽑으면 끊김)" : "";
+  $("mbDot").classList.toggle("ok", connected);
+  $("mbText").textContent = text || (connected ? "마이크로비트 연결됨" : "마이크로비트 연결 안 됨");
+  $("mbBtn").textContent = connected ? "연결 끊기" : "마이크로비트 연결";
+}
+
+async function connectMicrobit() {
+  // 버튼을 누른 이 순간에 소리 권한도 열어 둠 → 이후 마이크로비트 판정 때 경고음이 바로 남
+  audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+  audioCtx.resume();
+
+  try {
+    port = await navigator.serial.requestPort();   // 크롬이 포트 고르는 창을 띄움
+    await port.open({ baudRate: BAUD_RATE });
+  } catch (e) {
+    port = null;
+    if (e.name === "NotFoundError") return;         // 창에서 '취소'를 누른 경우
+    console.error(e);
+    setMbStatus(false, "연결 실패 — MakeCode 등 다른 창이 마이크로비트를 쓰는 중인지 확인");
+    return;
+  }
+  setMbStatus(true);
+  readLoop();
+}
+
+/** 줄 단위로 읽어서 parseFloat → 1단계와 같은 handleSpeed() 로 판정 */
+async function readLoop() {
+  const decoder = new TextDecoderStream();
+  const piped = port.readable.pipeTo(decoder.writable).catch(() => {});
+  reader = decoder.readable.getReader();
+  let buf = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += value;
+      const lines = buf.split("\n");
+      buf = lines.pop();                     // 아직 끝나지 않은 줄은 남겨 둠
+      for (const line of lines) {
+        const text = line.trim();            // "\r" 도 지움
+        if (!text) continue;
+        const speed = parseFloat(text);
+        if (Number.isFinite(speed)) {
+          console.log("마이크로비트 속도:", speed);
+          handleSpeed(speed);
+        } else {
+          console.log("숫자가 아닌 줄은 무시:", text);
+        }
+      }
+    }
+  } catch (e) {
+    console.warn("읽기 중단 (USB가 빠졌을 수 있음):", e);
+  } finally {
+    reader.releaseLock();
+    reader = null;
+  }
+  await piped;
+  try { await port.close(); } catch (e) {}
+  port = null;
+  setMbStatus(false);
+}
+
+async function disconnectMicrobit() {
+  if (reader) await reader.cancel();         // readLoop 가 끝나면서 포트를 닫고 상태를 바꿈
+}
+
+if ("serial" in navigator) {
+  $("mbBtn").addEventListener("click", () => (port ? disconnectMicrobit() : connectMicrobit()));
+} else {
+  $("serialNotice").classList.add("on");
+  $("mbBtn").disabled = true;
+  setMbStatus(false, "이 브라우저는 연결 불가");
+}
+
+// 주소 끝에 ?test 를 붙이면 열자마자 모델 확인을 실행
+if (new URLSearchParams(location.search).has("test")) $("checkBtn").click();
+
+renderHP();
+loadHP();
+setInterval(loadHP, 30000);   // 30초마다 HP 다시 읽기 (아침에 새 알로 바뀐 것도 반영)
+</script>
+</body>
+</html>

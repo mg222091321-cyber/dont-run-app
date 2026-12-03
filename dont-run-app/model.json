@@ -1,0 +1,19 @@
+{
+  "model": "LogisticRegression (HAIP, StandardScaler folded in)",
+  "input": "speed_mps",
+  "output": "P(Running)",
+  "w": 2.609058,
+  "b": -5.511619,
+  "threshold": 0.475,
+  "formula": "p = 1 / (1 + exp(-(w * speed + b))); running if p >= threshold",
+  "check": [
+    {"speed": 1.2, "p": 0.0847, "label": "Walking"},
+    {"speed": 1.5, "p": 0.1683, "label": "Walking"},
+    {"speed": 1.8, "p": 0.3068, "label": "Walking"},
+    {"speed": 2.0, "p": 0.4271, "label": "Walking"},
+    {"speed": 2.2, "p": 0.5568, "label": "Running"},
+    {"speed": 2.5, "p": 0.7332, "label": "Running"},
+    {"speed": 3.0, "p": 0.9102, "label": "Running"},
+    {"speed": 3.5, "p": 0.9739, "label": "Running"}
+  ]
+}

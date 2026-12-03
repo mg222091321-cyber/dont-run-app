@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- 아기: 알껍데기에 앉은 아기 고양이, 큰 반짝 눈 -->
+  <ellipse cx="100" cy="188" rx="52" ry="7" fill="#000" opacity=".08"/>
+  <path d="M54 86 L56 40 L92 64 Z" fill="#FFD7B0" stroke="#4A3B33" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M146 86 L144 40 L108 64 Z" fill="#FFD7B0" stroke="#4A3B33" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M62 74 L63 52 L80 64 Z" fill="#FFB3C1"/>
+  <path d="M138 74 L137 52 L120 64 Z" fill="#FFB3C1"/>
+  <circle cx="100" cy="104" r="54" fill="#FFD7B0" stroke="#4A3B33" stroke-width="5"/>
+  <path d="M92 54 L94 66 M100 52 L100 64 M108 54 L106 66" stroke="#E8A877" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="79" cy="102" r="12" fill="#4A3B33"/>
+  <circle cx="83" cy="97" r="4.5" fill="#fff"/><circle cx="75" cy="107" r="2" fill="#fff"/>
+  <circle cx="121" cy="102" r="12" fill="#4A3B33"/>
+  <circle cx="125" cy="97" r="4.5" fill="#fff"/><circle cx="117" cy="107" r="2" fill="#fff"/>
+  <ellipse cx="64" cy="120" rx="9" ry="5" fill="#FF9EAA" opacity=".8"/>
+  <ellipse cx="136" cy="120" rx="9" ry="5" fill="#FF9EAA" opacity=".8"/>
+  <path d="M90 116 Q95 123 100 116 Q105 123 110 116" fill="none" stroke="#4A3B33" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M48 142 L60 154 L72 140 L86 154 L100 140 L114 154 L128 140 L140 154 L152 142 Q154 186 100 186 Q46 186 48 142 Z" fill="#FFF6E4" stroke="#4A3B33" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="72" cy="170" r="6" fill="#FFD7B0"/>
+  <circle cx="128" cy="168" r="8" fill="#FFD7B0"/>
+</svg>
